@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.NuestroViaje" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.NuestroViaje.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#FFF4E6</item>
+        <item name="postSplashScreenTheme">@style/Theme.NuestroViaje</item>
+    </style>
+</resources>

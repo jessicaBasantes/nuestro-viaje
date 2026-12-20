@@ -1,0 +1,167 @@
+package com.nuestroviaje.app.ui.train
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Train
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.nuestroviaje.app.R
+import com.nuestroviaje.app.data.model.Memory
+import com.nuestroviaje.app.ui.theme.WagonPalette
+import com.nuestroviaje.app.ui.theme.WagonPalettes
+import kotlinx.coroutines.launch
+
+/** The journey: a horizontal train of wagons that snaps one wagon at a time. */
+@Composable
+fun TrainScreen(memories: List<Memory>, modifier: Modifier = Modifier) {
+    val pagerState = rememberPagerState(pageCount = { memories.size })
+    val scope = rememberCoroutineScope()
+    val current = memories.getOrNull(pagerState.currentPage)
+    val background by animateColorAsState(
+        WagonPalettes.forKey(current?.theme ?: "pastel").background,
+        label = "trainBackground",
+    )
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(background)
+            .safeDrawingPadding(),
+    ) {
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(24.dp),
+        )
+
+        HorizontalPager(
+            state = pagerState,
+            contentPadding = PaddingValues(horizontal = 32.dp),
+            pageSpacing = 16.dp,
+            modifier = Modifier.weight(1f),
+        ) { page ->
+            Wagon(memories[page], WagonPalettes.forKey(memories[page].theme))
+        }
+
+        TrackProgress(current = pagerState.currentPage, total = memories.size)
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FilledTonalIconButton(
+                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+                enabled = pagerState.currentPage > 0,
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.previous_wagon))
+            }
+            Text(stringResource(R.string.wagon_of, pagerState.currentPage + 1, memories.size))
+            FilledTonalIconButton(
+                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+                enabled = pagerState.currentPage < memories.lastIndex,
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, stringResource(R.string.next_wagon))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Wagon(memory: Memory, palette: WagonPalette) {
+    Card(
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = palette.body, contentColor = palette.text),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(4f / 3f)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(palette.background),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (memory.photoUrl != null) {
+                    AsyncImage(
+                        model = memory.photoUrl,
+                        contentDescription = memory.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    // Placeholder when a wagon has no photo (NFR-04).
+                    Icon(Icons.Filled.Train, null, tint = palette.accent, modifier = Modifier.size(72.dp))
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(memory.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            memory.memoryDate?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = palette.accent) }
+            Spacer(Modifier.height(12.dp))
+            Text("“${memory.quote}”", style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
+        }
+    }
+}
+
+/** The track at the bottom: one sleeper per wagon, the current one highlighted (FR-08). */
+@Composable
+private fun TrackProgress(current: Int, total: Int) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        repeat(total) { index ->
+            Box(
+                Modifier
+                    .size(if (index == current) 14.dp else 8.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (index <= current) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                    ),
+            )
+        }
+    }
+}

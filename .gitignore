@@ -1,0 +1,29 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+staticfiles/
+db.sqlite3
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+android/captures/
+android/app/release/
+*.iml
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
