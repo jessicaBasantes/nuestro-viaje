@@ -7,7 +7,12 @@ plugins {
 
 android {
     namespace = "com.nuestroviaje.app"
-    compileSdk = 36
+    // Compose 1.13 and Coil 3.7 need Android API 37.1 to compile against.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.nuestroviaje.app"
