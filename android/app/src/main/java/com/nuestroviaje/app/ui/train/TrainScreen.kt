@@ -46,12 +46,30 @@ import com.nuestroviaje.app.data.model.Memory
 import com.nuestroviaje.app.ui.theme.WagonPalette
 import com.nuestroviaje.app.ui.theme.WagonPalettes
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.CoroutineScope
 
 /** The journey: a horizontal train of wagons that snaps one wagon at a time. */
 @Composable
-fun TrainScreen(memories: List<Memory>, modifier: Modifier = Modifier) {
+fun TrainScreen(
+    state: TrainUiState,
+    onRefresh: () -> Unit,
+    onLogOut: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val memories = state.memories
     val pagerState = rememberPagerState(pageCount = { memories.size })
     val scope = rememberCoroutineScope()
+    var opened by remember { mutableStateOf<Memory?>(null) }
     val current = memories.getOrNull(pagerState.currentPage)
     val background by animateColorAsState(
         WagonPalettes.forKey(current?.theme ?: "pastel").background,
@@ -64,20 +82,64 @@ fun TrainScreen(memories: List<Memory>, modifier: Modifier = Modifier) {
             .background(background)
             .safeDrawingPadding(),
     ) {
-        Text(
-            stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(24.dp),
-        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 8.dp, top = 16.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onRefresh) { Icon(Icons.Filled.Refresh, "Actualizar") }
+            IconButton(onClick = onLogOut) { Icon(Icons.AutoMirrored.Filled.Logout, "Cerrar sesión") }
+        }
 
+        if (state.isOffline) {
+            Text(
+                "Sin conexión: mostrando los vagones guardados",
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+            )
+        }
+
+        when {
+            state.isLoading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+            memories.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    "Todavía no hay vagones. ¡El viaje está por empezar!",
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            else -> TrainTrack(memories, pagerState, scope, onOpen = { opened = it }, modifier = Modifier.weight(1f))
+        }
+    }
+
+    opened?.let { WagonDetail(it, onDismiss = { opened = null }) }
+}
+
+@Composable
+private fun TrainTrack(
+    memories: List<Memory>,
+    pagerState: PagerState,
+    scope: CoroutineScope,
+    onOpen: (Memory) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
         HorizontalPager(
             state = pagerState,
             contentPadding = PaddingValues(horizontal = 32.dp),
             pageSpacing = 16.dp,
             modifier = Modifier.weight(1f),
         ) { page ->
-            Wagon(memories[page], WagonPalettes.forKey(memories[page].theme))
+            Wagon(memories[page], WagonPalettes.forKey(memories[page].theme), onClick = { onOpen(memories[page]) })
         }
 
         TrackProgress(current = pagerState.currentPage, total = memories.size)
@@ -107,8 +169,9 @@ fun TrainScreen(memories: List<Memory>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Wagon(memory: Memory, palette: WagonPalette) {
+private fun Wagon(memory: Memory, palette: WagonPalette, onClick: () -> Unit) {
     Card(
+        onClick = onClick,
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = palette.body, contentColor = palette.text),
         modifier = Modifier.fillMaxSize(),
@@ -136,9 +199,17 @@ private fun Wagon(memory: Memory, palette: WagonPalette) {
             }
             Spacer(Modifier.height(16.dp))
             Text(memory.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            memory.memoryDate?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = palette.accent) }
+            prettyDate(memory.memoryDate)?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = palette.accent) }
             Spacer(Modifier.height(12.dp))
-            Text("“${memory.quote}”", style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
+            if (memory.quote.isNotBlank()) {
+                Text(
+                    "“${memory.quote}”",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontStyle = FontStyle.Italic,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

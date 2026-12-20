@@ -56,11 +56,13 @@ In Atlas, allow your IP under **Network Access**.
 
 ## Run the app
 
-Open `android/` in Android Studio and run it on an emulator. Debug builds talk to `http://10.0.2.2:8000/api/` (your laptop's Django server).
+Open `android/` in Android Studio and run it on an emulator. Debug builds talk to `http://10.0.2.2:8000/api/` (your laptop's Django server). Log in with a traveler created by `add_traveler`.
+
+The app keeps the last wagons it downloaded in a local file and caches photos, so the train still rides without internet. Expired logins renew themselves with the refresh token.
 
 ## Roadmap
 
 - [x] **1. Foundations:** Django API on MongoDB, login, photo compression, Android skeleton with the snapping train
-- [ ] **2. The train:** login screen, splash train animation, live wagons from the API, detail view, offline cache
+- [x] **2. The train:** login screen, intro train animation, live wagons from the API, detail view, offline cache
 - [ ] **3. Memory Maker and fun:** add-memory form, *Play Our Song* (Spotify), Surprise button, 🐰 easter egg, train sounds
 - [ ] **4. Ship it:** host the API, signed APK, GitHub release

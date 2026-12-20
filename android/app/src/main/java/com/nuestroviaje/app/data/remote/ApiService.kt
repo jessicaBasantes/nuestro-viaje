@@ -1,6 +1,7 @@
 package com.nuestroviaje.app.data.remote
 
 import com.nuestroviaje.app.BuildConfig
+import com.nuestroviaje.app.data.SessionStore
 import com.nuestroviaje.app.data.model.AccessToken
 import com.nuestroviaje.app.data.model.LoginRequest
 import com.nuestroviaje.app.data.model.Memory
@@ -53,20 +54,21 @@ interface ApiService {
     suspend fun deleteMemory(@Path("id") id: String)
 
     companion object {
-        private val json = Json { ignoreUnknownKeys = true }
+        val json = Json { ignoreUnknownKeys = true }
 
-        /** [tokenProvider] returns the current access token, or null when logged out. */
-        fun create(tokenProvider: () -> String?): ApiService {
-            val client = OkHttpClient.Builder()
+        /** One HTTP client for the API and for loading photos (both need the login token). */
+        fun httpClient(sessionStore: SessionStore): OkHttpClient =
+            OkHttpClient.Builder()
                 .addInterceptor { chain ->
-                    val token = tokenProvider()
-                    val request = if (token != null) {
+                    val token = sessionStore.accessToken
+                    val request = if (token != null && chain.request().header("Authorization") == null) {
                         chain.request().newBuilder().header("Authorization", "Bearer $token").build()
                     } else {
                         chain.request()
                     }
                     chain.proceed(request)
                 }
+                .authenticator(TokenAuthenticator(sessionStore, BuildConfig.API_BASE_URL, json))
                 .apply {
                     if (BuildConfig.DEBUG) {
                         addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BASIC))
@@ -74,12 +76,12 @@ interface ApiService {
                 }
                 .build()
 
-            return Retrofit.Builder()
+        fun create(client: OkHttpClient): ApiService =
+            Retrofit.Builder()
                 .baseUrl(BuildConfig.API_BASE_URL)
                 .client(client)
                 .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
                 .build()
                 .create(ApiService::class.java)
-        }
     }
 }
