@@ -26,7 +26,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.nuestroviaje.app"
+        applicationId = "io.github.jessicabasantes.nuestroviaje" // unique, so no one else has it registered
         minSdk = 29 // Android 10
         targetSdk = 36
         versionCode = 1
