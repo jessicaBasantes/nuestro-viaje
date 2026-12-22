@@ -10,7 +10,7 @@ object Config {
      * inside the app. "Abrir en Brave" opens this link in Brave (no ads); if Brave is
      * missing, the app offers to install it.
      */
-    const val SONG_URL = "https://www.youtube.com/"
+    const val SONG_URL = "https://www.youtube.com/watch?v=axxDdYlVegg&list=RDGMEMCMFH2exzjBeE_zAHHJOdxgVMaxxDdYlVegg&start_radio=1"
     const val PREFERRED_BROWSER = "com.brave.browser"
 
     /** One of these pops up at random from the ✨ Surprise button. */

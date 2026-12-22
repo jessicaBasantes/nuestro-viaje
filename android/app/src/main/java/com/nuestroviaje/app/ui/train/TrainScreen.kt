@@ -144,7 +144,10 @@ fun TrainScreen(
             )
             var musicMenuOpen by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { musicMenuOpen = true }) { Icon(Icons.Filled.MusicNote, "Música") }
+                // With no songs in the app yet, the button goes straight to Brave.
+                IconButton(onClick = {
+                    if (OurSong.hasPlaylist(context)) musicMenuOpen = true else OurSong.openInBrave(context)
+                }) { Icon(Icons.Filled.MusicNote, "Música") }
                 DropdownMenu(expanded = musicMenuOpen, onDismissRequest = { musicMenuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text("Playlist aleatoria") },
