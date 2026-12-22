@@ -8,13 +8,13 @@ plugins {
 }
 
 // Optional overrides in android/local.properties (not committed):
-//   api.debugUrl=http://192.168.1.50:8000/api/   (your laptop's IP, to test on a real phone)
+//   api.debugUrl=http://10.0.2.2:8000/api/   (test against Django on this laptop from the emulator)
 //   api.releaseUrl=https://your-backend.onrender.com/api/
 val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
-val debugApiUrl = localProps.getProperty("api.debugUrl", "http://10.0.2.2:8000/api/")
-val releaseApiUrl = localProps.getProperty("api.releaseUrl", "https://CHANGE-ME.example.com/api/")
+val debugApiUrl = localProps.getProperty("api.debugUrl", "https://nuestro-viaje-api.onrender.com/api/")
+val releaseApiUrl = localProps.getProperty("api.releaseUrl", "https://nuestro-viaje-api.onrender.com/api/")
 
 android {
     namespace = "com.nuestroviaje.app"
@@ -32,7 +32,6 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        // The emulator reaches the laptop's Django server at 10.0.2.2.
         buildConfigField("String", "API_BASE_URL", "\"$debugApiUrl\"")
     }
 

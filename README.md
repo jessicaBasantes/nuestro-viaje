@@ -56,7 +56,7 @@ In Atlas, allow your IP under **Network Access**.
 
 ## Run the app
 
-Open `android/` in Android Studio and run it on an emulator. Debug builds talk to `http://10.0.2.2:8000/api/` (your laptop's Django server). Log in with a traveler created by `add_traveler`.
+Open `android/` in Android Studio and run it. Both debug and release builds use the hosted API at `https://nuestro-viaje-api.onrender.com/api/`; to test against Django on your laptop from the emulator, add `api.debugUrl=http://10.0.2.2:8000/api/` to `android/local.properties`. Log in with a traveler created by `add_traveler`.
 
 The app keeps the last wagons it downloaded in a local file and caches photos, so the train still rides without internet. Expired logins renew themselves with the refresh token.
 
