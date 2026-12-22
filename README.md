@@ -79,4 +79,4 @@ Songs for the in-app shuffled playlist go in `android/app/src/main/assets/music/
 - [x] **1. Foundations:** Django API on MongoDB, login, photo compression, Android skeleton with the snapping train
 - [x] **2. The train:** login screen, intro train animation, live wagons from the API, detail view, offline cache
 - [x] **3. Memory Maker and fun:** add-memory form (photo, quote, date, theme), music (in-app shuffled playlist or open in Brave, no ads), edit wagons, ✨ Surprise button, hidden 🐰 easter egg
-- [ ] **4. Ship it:** host the API, signed APK, GitHub release
+- [x] **4. Ship it:** API hosted on Render, signed APK, GitHub release
