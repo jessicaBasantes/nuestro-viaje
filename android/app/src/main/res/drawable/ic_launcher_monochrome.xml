@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon version: same train in one color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FF000000" android:pathData="M34,77 H74 V80 H34 Z M40,73 H46 V77 H40 Z M62,73 H68 V77 H62 Z" />
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M44,32 H64 A8,8 0 0 1 72,40 V66 A8,8 0 0 1 64,74 H44 A8,8 0 0 1 36,66 V40 A8,8 0 0 1 44,32 Z M45,38 H63 A4,4 0 0 1 67,42 V50 A4,4 0 0 1 63,54 H45 A4,4 0 0 1 41,50 V42 A4,4 0 0 1 45,38 Z M41,64 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z M61,64 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M54,50 C49,46.5 48.5,43.5 50.5,42.3 C52,41.4 53.4,42.2 54,43.3 C54.6,42.2 56,41.4 57.5,42.3 C59.5,43.5 59,46.5 54,50 Z" />
+</vector>
