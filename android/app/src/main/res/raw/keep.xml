@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Keeps the optional song in release builds (it's looked up by name). -->
-<resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/nuestra_cancion" />

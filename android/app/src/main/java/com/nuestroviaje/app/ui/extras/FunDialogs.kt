@@ -27,34 +27,63 @@ import com.nuestroviaje.app.ui.theme.WagonPalette
 import com.nuestroviaje.app.ui.theme.WagonPalettes
 
 /**
- * FR-07, "Nuestra canción".
- * If an audio file named nuestra_cancion is in res/raw, it plays inside the app as
- * background music (no ads, nothing opens on top). Tapping again pauses it.
- * Otherwise SONG_URL opens in Brave. If Brave isn't installed, its Play Store page
- * opens instead, so the song never lands in the YouTube app with ads.
+ * FR-07, "Nuestra canción", with two choices:
+ * - Playlist aleatoria: plays the audio files in app/src/main/assets/music/ in a random
+ *   order, inside the app (no ads, nothing opens on top). It pauses when the app goes to
+ *   the background.
+ * - Abrir en Brave: opens SONG_URL in Brave, or Brave's Play Store page if it's missing,
+ *   so the song never lands in the YouTube app with ads.
  */
 object OurSong {
-    private var player: MediaPlayer? = null
+    private const val FOLDER = "music"
+    private val AUDIO = setOf("mp3", "m4a", "ogg", "wav", "aac", "flac")
 
-    /** True while the song is playing in the app; the music icon reads it. */
+    private var player: MediaPlayer? = null
+    private var queue: List<String> = emptyList()
+    private var index = 0
+
+    /** Name of the song in the player, or null when the playlist is off. */
+    var nowPlaying by mutableStateOf<String?>(null)
+        private set
+
     var isPlaying by mutableStateOf(false)
         private set
 
-    fun toggle(context: Context) {
-        val resId = context.resources.getIdentifier("nuestra_cancion", "raw", context.packageName)
-        if (resId == 0) {
-            openInBrave(context)
+    fun hasPlaylist(context: Context): Boolean = tracks(context).isNotEmpty()
+
+    /** Starts the playlist in a new random order. */
+    fun playShuffled(context: Context) {
+        val all = tracks(context)
+        if (all.isEmpty()) {
+            Toast.makeText(context, "Todavía no hay canciones en la app 🎵", Toast.LENGTH_SHORT).show()
             return
         }
-        val current = player ?: MediaPlayer.create(context.applicationContext, resId)?.apply {
-            isLooping = true
-        }.also { player = it }
-        if (current == null) {
-            openInBrave(context)
-            return
-        }
+        queue = all.shuffled()
+        index = 0
+        start(context.applicationContext)
+    }
+
+    fun togglePause() {
+        val current = player ?: return
         if (current.isPlaying) current.pause() else current.start()
         isPlaying = current.isPlaying
+    }
+
+    fun next(context: Context) {
+        if (queue.isEmpty()) return
+        index++
+        if (index >= queue.size) {
+            queue = queue.shuffled()
+            index = 0
+        }
+        start(context.applicationContext)
+    }
+
+    fun stop() {
+        player?.release()
+        player = null
+        nowPlaying = null
+        isPlaying = false
     }
 
     /** Called when the app goes to the background, so the music doesn't keep going. */
@@ -63,7 +92,35 @@ object OurSong {
         isPlaying = false
     }
 
-    private fun openInBrave(context: Context) {
+    private fun tracks(context: Context): List<String> =
+        context.assets.list(FOLDER).orEmpty().filter { it.substringAfterLast('.').lowercase() in AUDIO }.sorted()
+
+    private fun start(appContext: Context) {
+        player?.release()
+        val file = queue[index]
+        try {
+            val next = MediaPlayer()
+            appContext.assets.openFd("$FOLDER/$file").use { fd ->
+                next.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+            }
+            next.setOnCompletionListener { next(appContext) }
+            next.prepare()
+            next.start()
+            player = next
+            nowPlaying = prettyName(file)
+            isPlaying = true
+        } catch (e: Exception) {
+            // Files in assets/ must be stored uncompressed for openFd; see android/app/build.gradle.kts.
+            player = null
+            stop()
+            Toast.makeText(appContext, "No se pudo reproducir $file", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun prettyName(file: String): String =
+        file.substringBeforeLast('.').replace('_', ' ').replace('-', ' ').trim()
+
+    fun openInBrave(context: Context) {
         val brave = Intent(Intent.ACTION_VIEW, Config.SONG_URL.toUri()).setPackage(Config.PREFERRED_BROWSER)
         try {
             context.startActivity(brave)

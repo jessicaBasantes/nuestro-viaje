@@ -13,6 +13,8 @@ import com.nuestroviaje.app.ui.add.AddMemoryViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import com.nuestroviaje.app.data.model.Memory
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -72,6 +74,7 @@ private fun App(container: AppContainer) {
             }
             val train by trainViewModel.state.collectAsStateWithLifecycle()
             var adding by rememberSaveable { mutableStateOf(false) }
+            var editing by remember { mutableStateOf<Memory?>(null) }
             var formNumber by rememberSaveable { mutableIntStateOf(0) }
             val context = LocalContext.current
 
@@ -90,7 +93,24 @@ private fun App(container: AppContainer) {
                 onLogOut = appViewModel::logOut,
                 onAddMemory = { formNumber++; adding = true },
                 onDelete = trainViewModel::delete,
+                onEdit = { editing = it },
             )
+
+            editing?.let { memory ->
+                val editViewModel: AddMemoryViewModel = viewModel(key = "edit-$user-${memory.id}-${memory.hashCode()}") {
+                    AddMemoryViewModel(container.memoryRepository, context.contentResolver, editing = memory)
+                }
+                val form by editViewModel.state.collectAsStateWithLifecycle()
+                AddMemoryScreen(
+                    state = form,
+                    viewModel = editViewModel,
+                    onDismiss = { editing = null },
+                    onSaved = { saved ->
+                        editing = null
+                        trainViewModel.onMemoryAdded(saved)
+                    },
+                )
+            }
 
             if (adding) {
                 // A fresh form (and a fresh retry-safe id) every time it opens.

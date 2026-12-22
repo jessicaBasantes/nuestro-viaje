@@ -72,10 +72,11 @@ The free plan sleeps after 15 idle minutes, so the first request of the day take
 ## Make it yours
 
 Personal touches (song link, surprise messages, the bunny message) live in `android/app/src/main/java/com/nuestroviaje/app/Config.kt`.
+Songs for the in-app shuffled playlist go in `android/app/src/main/assets/music/` (mp3, m4a, ogg); use only music you have the right to use.
 
 ## Roadmap
 
 - [x] **1. Foundations:** Django API on MongoDB, login, photo compression, Android skeleton with the snapping train
 - [x] **2. The train:** login screen, intro train animation, live wagons from the API, detail view, offline cache
-- [x] **3. Memory Maker and fun:** add-memory form (photo, quote, date, theme), *Play Our Song* (opens in Brave, no ads), ✨ Surprise button, hidden 🐰 easter egg
+- [x] **3. Memory Maker and fun:** add-memory form (photo, quote, date, theme), music (in-app shuffled playlist or open in Brave, no ads), edit wagons, ✨ Surprise button, hidden 🐰 easter egg
 - [ ] **4. Ship it:** host the API, signed APK, GitHub release

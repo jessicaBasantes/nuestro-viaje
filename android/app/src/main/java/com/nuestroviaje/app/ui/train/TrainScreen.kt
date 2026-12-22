@@ -63,6 +63,23 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material3.Surface
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -85,6 +102,7 @@ fun TrainScreen(
     onLogOut: () -> Unit,
     onAddMemory: () -> Unit,
     onDelete: (Memory) -> Unit,
+    onEdit: (Memory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val memories = state.memories
@@ -124,8 +142,21 @@ fun TrainScreen(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { OurSong.toggle(context) }) {
-                Icon(if (OurSong.isPlaying) Icons.Filled.Pause else Icons.Filled.MusicNote, "Nuestra canción")
+            var musicMenuOpen by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { musicMenuOpen = true }) { Icon(Icons.Filled.MusicNote, "Música") }
+                DropdownMenu(expanded = musicMenuOpen, onDismissRequest = { musicMenuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Playlist aleatoria") },
+                        leadingIcon = { Icon(Icons.Filled.Shuffle, null) },
+                        onClick = { musicMenuOpen = false; OurSong.playShuffled(context) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Abrir en Brave") },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
+                        onClick = { musicMenuOpen = false; OurSong.pause(); OurSong.openInBrave(context) },
+                    )
+                }
             }
             IconButton(onClick = { surprise = Surprise.next() }) { Icon(Icons.Filled.AutoAwesome, "Sorpresa") }
             var menuOpen by remember { mutableStateOf(false) }
@@ -172,6 +203,8 @@ fun TrainScreen(
             else -> TrainTrack(memories, pagerState, scope, onOpen = { opened = it }, modifier = Modifier.weight(1f))
         }
 
+        OurSong.nowPlaying?.let { song -> MiniPlayer(song, onNext = { OurSong.next(context) }) }
+
         Row(
             Modifier
                 .fillMaxWidth()
@@ -200,7 +233,8 @@ fun TrainScreen(
     opened?.let { memory ->
         WagonDetail(
             memory,
-            canDelete = memory.createdBy == currentUser,
+            canEdit = memory.createdBy == currentUser,
+            onEdit = { opened = null; onEdit(memory) },
             onDelete = { opened = null; onDelete(memory) },
             onDismiss = { opened = null },
         )
@@ -277,7 +311,7 @@ private fun Wagon(memory: Memory, palette: WagonPalette, onClick: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = palette.body, contentColor = palette.text),
         modifier = Modifier.fillMaxSize(),
     ) {
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.fillMaxSize().padding(20.dp)) {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -310,6 +344,110 @@ private fun Wagon(memory: Memory, palette: WagonPalette, onClick: () -> Unit) {
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            Spacer(Modifier.weight(1f))
+            WagonDecoration(memory.theme, palette)
+        }
+    }
+}
+
+/** The little player bar while the playlist is on. */
+@Composable
+private fun MiniPlayer(song: String, onNext: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        tonalElevation = 3.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("🎶", fontSize = 18.sp)
+            Spacer(Modifier.size(8.dp))
+            Text(
+                song,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = OurSong::togglePause) {
+                Icon(if (OurSong.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (OurSong.isPlaying) "Pausar" else "Seguir")
+            }
+            IconButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, "Siguiente canción") }
+            IconButton(onClick = OurSong::stop) { Icon(Icons.Filled.Close, "Apagar música") }
+        }
+    }
+}
+
+/** Little stickers that match each wagon's theme. */
+private fun stickersFor(theme: String): List<String> = when (theme) {
+    "night_sky" -> listOf("🌙", "⭐", "✨")
+    "autumn" -> listOf("🍂", "☕", "🍁")
+    "ocean" -> listOf("🐚", "🌊", "🐠")
+    "forest" -> listOf("🌲", "🍄", "🌿")
+    "sunset" -> listOf("🌅", "🧡", "🌻")
+    "bunny" -> listOf("🐰", "🥕", "🌼")
+    else -> listOf("🌸", "💗", "🎀")
+}
+
+/** Fills the bottom of a wagon: themed stickers and a tiny train rolling along its track. */
+@Composable
+private fun WagonDecoration(theme: String, palette: WagonPalette) {
+    val stickers = stickersFor(theme)
+    val roll = rememberInfiniteTransition(label = "miniTrain")
+    val progress by roll.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 9000, easing = LinearEasing)),
+        label = "miniTrainProgress",
+    )
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            stickers.forEachIndexed { i, sticker ->
+                Text(
+                    sticker,
+                    fontSize = 26.sp,
+                    modifier = Modifier
+                        .graphicsLayer { rotationZ = if (i % 2 == 0) -12f else 10f }
+                        .alpha(0.85f),
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        BoxWithConstraints(
+            Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .clipToBounds(),
+        ) {
+            val trainWidth = 96.dp
+            // Rides in from the right and leaves on the left, like the intro.
+            val x = maxWidth + trainWidth - (maxWidth + trainWidth * 2) * progress
+            Text(
+                "🚂🚃🚃",
+                fontSize = 24.sp,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = x - trainWidth),
+            )
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .align(Alignment.BottomCenter),
+            ) {
+                val rail = palette.accent.copy(alpha = 0.6f)
+                drawLine(rail, start = Offset(0f, size.height * 0.3f), end = Offset(size.width, size.height * 0.3f), strokeWidth = 2.dp.toPx())
+                var sx = 0f
+                val gap = 14.dp.toPx()
+                while (sx < size.width) {
+                    drawLine(rail, start = Offset(sx, 0f), end = Offset(sx, size.height), strokeWidth = 2.dp.toPx())
+                    sx += gap
+                }
             }
         }
     }

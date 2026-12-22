@@ -99,7 +99,7 @@ fun AddMemoryScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Nuevo vagón",
+                    if (state.isEditing) "Editar vagón" else "Nuevo vagón",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = palette.text,
@@ -123,9 +123,10 @@ fun AddMemoryScreen(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                if (state.photo != null) {
+                val shownPhoto: Any? = state.photo ?: state.existingPhotoUrl
+                if (shownPhoto != null) {
                     AsyncImage(
-                        model = state.photo,
+                        model = shownPhoto,
                         contentDescription = "Foto elegida",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
@@ -200,7 +201,7 @@ fun AddMemoryScreen(
                 if (state.isSaving) {
                     CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                 } else {
-                    Text("Enganchar vagón al tren 🚃", fontSize = 18.sp)
+                    Text(if (state.isEditing) "Guardar cambios ✏️" else "Enganchar vagón al tren 🚃", fontSize = 18.sp)
                 }
             }
         }

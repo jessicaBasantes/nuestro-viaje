@@ -6,10 +6,9 @@ object Config {
     const val FRIEND_NAME = "Abi"
 
     /**
-     * "Play Our Song". Best option: put an audio file at
-     * app/src/main/res/raw/nuestra_cancion.mp3 and it plays inside the app as background
-     * music. Without that file, this link opens in Brave (no ads); if Brave is missing,
-     * the app offers to install it.
+     * Music button. "Playlist aleatoria" plays the songs in app/src/main/assets/music/
+     * inside the app. "Abrir en Brave" opens this link in Brave (no ads); if Brave is
+     * missing, the app offers to install it.
      */
     const val SONG_URL = "https://www.youtube.com/"
     const val PREFERRED_BROWSER = "com.brave.browser"

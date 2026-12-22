@@ -62,6 +62,31 @@ class MemoryRepository(
         memory
     }
 
+    /** Saves changes to a wagon. A null [photoJpeg] keeps the current photo. */
+    suspend fun updateMemory(
+        id: String,
+        title: String,
+        quote: String,
+        theme: String,
+        memoryDate: String?,
+        photoJpeg: ByteArray?,
+    ): Memory = withContext(Dispatchers.IO) {
+        val text = "text/plain".toMediaType()
+        val photo = photoJpeg?.let {
+            MultipartBody.Part.createFormData("photo", "photo.jpg", it.toRequestBody("image/jpeg".toMediaType()))
+        }
+        val memory = api.updateMemory(
+            id = id,
+            title = title.toRequestBody(text),
+            quote = quote.toRequestBody(text),
+            theme = theme.toRequestBody(text),
+            memoryDate = memoryDate?.toRequestBody(text),
+            photo = photo,
+        )
+        runCatching { refresh() }
+        memory
+    }
+
     suspend fun deleteMemory(id: String) = withContext(Dispatchers.IO) {
         api.deleteMemory(id)
         runCatching { refresh() }

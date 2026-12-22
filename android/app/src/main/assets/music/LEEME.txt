@@ -1,0 +1,4 @@
+Pon aquí las canciones (.mp3, .m4a u .ogg) para la "Playlist aleatoria".
+El nombre del archivo es el que se ve en el reproductor:
+  te_vi_venir.mp3  ->  "te vi venir"
+Usa solo canciones que tengas derecho a usar (compradas o descargadas legalmente).

@@ -18,6 +18,9 @@ import java.util.UUID
 
 data class AddMemoryUiState(
     val photo: Uri? = null,
+    /** The current photo when editing; replaced only if a new [photo] is picked. */
+    val existingPhotoUrl: String? = null,
+    val isEditing: Boolean = false,
     val title: String = "",
     val quote: String = "",
     val date: String? = null, // ISO yyyy-MM-dd
@@ -30,11 +33,24 @@ data class AddMemoryUiState(
 class AddMemoryViewModel(
     private val repository: MemoryRepository,
     private val resolver: ContentResolver,
+    /** The wagon being edited, or null for a new one. */
+    private val editing: Memory? = null,
 ) : ViewModel() {
     // One id for this form, kept across retries so a wagon is never saved twice.
     private val clientId = UUID.randomUUID().toString()
 
-    private val _state = MutableStateFlow(AddMemoryUiState())
+    private val _state = MutableStateFlow(
+        editing?.let {
+            AddMemoryUiState(
+                existingPhotoUrl = it.photoUrl,
+                isEditing = true,
+                title = it.title,
+                quote = it.quote,
+                date = it.memoryDate,
+                theme = it.theme,
+            )
+        } ?: AddMemoryUiState(),
+    )
     val state: StateFlow<AddMemoryUiState> = _state.asStateFlow()
 
     fun setPhoto(uri: Uri?) = _state.update { it.copy(photo = uri) }
@@ -54,14 +70,25 @@ class AddMemoryViewModel(
         viewModelScope.launch {
             try {
                 val jpeg = form.photo?.let { PhotoCompressor.compress(resolver, it) }
-                val memory = repository.addMemory(
-                    clientId = clientId,
-                    title = form.title.trim(),
-                    quote = form.quote.trim(),
-                    theme = form.theme,
-                    memoryDate = form.date,
-                    photoJpeg = jpeg,
-                )
+                val memory = if (editing != null) {
+                    repository.updateMemory(
+                        id = editing.id,
+                        title = form.title.trim(),
+                        quote = form.quote.trim(),
+                        theme = form.theme,
+                        memoryDate = form.date,
+                        photoJpeg = jpeg,
+                    )
+                } else {
+                    repository.addMemory(
+                        clientId = clientId,
+                        title = form.title.trim(),
+                        quote = form.quote.trim(),
+                        theme = form.theme,
+                        memoryDate = form.date,
+                        photoJpeg = jpeg,
+                    )
+                }
                 _state.update { it.copy(isSaving = false, saved = memory) }
             } catch (e: HttpException) {
                 _state.update { it.copy(isSaving = false, error = "El servidor no pudo guardarlo (${e.code()}). Intenta otra vez.") }

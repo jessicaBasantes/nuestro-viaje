@@ -44,6 +44,11 @@ android {
         }
     }
 
+    // Songs in assets/music are read straight from the APK, so keep them uncompressed.
+    androidResources {
+        noCompress += listOf("mp3", "m4a", "ogg", "wav", "aac", "flac")
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

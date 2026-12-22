@@ -21,6 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +46,13 @@ import com.nuestroviaje.app.ui.theme.WagonPalettes
 
 /** FR-05: one wagon, full screen, with the whole photo and quote. */
 @Composable
-fun WagonDetail(memory: Memory, canDelete: Boolean, onDelete: () -> Unit, onDismiss: () -> Unit) {
+fun WagonDetail(
+    memory: Memory,
+    canEdit: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val palette = WagonPalettes.forKey(memory.theme)
     var confirmDelete by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -98,12 +106,20 @@ fun WagonDetail(memory: Memory, canDelete: Boolean, onDelete: () -> Unit, onDism
                     Spacer(Modifier.height(24.dp))
                     Text("Vagón añadido por ${memory.createdBy}", style = MaterialTheme.typography.labelLarge, color = palette.text)
                 }
-                if (canDelete) {
+                if (canEdit) {
                     Spacer(Modifier.height(24.dp))
-                    TextButton(onClick = { confirmDelete = true }) {
-                        Icon(Icons.Filled.Delete, null, tint = palette.accent)
+                    Row {
+                        TextButton(onClick = onEdit) {
+                            Icon(Icons.Filled.Edit, null, tint = palette.accent)
+                            Spacer(Modifier.size(8.dp))
+                            Text("Editar", color = palette.accent)
+                        }
                         Spacer(Modifier.size(8.dp))
-                        Text("Quitar este vagón", color = palette.accent)
+                        TextButton(onClick = { confirmDelete = true }) {
+                            Icon(Icons.Filled.Delete, null, tint = palette.accent)
+                            Spacer(Modifier.size(8.dp))
+                            Text("Quitar", color = palette.accent)
+                        }
                     }
                 }
             }

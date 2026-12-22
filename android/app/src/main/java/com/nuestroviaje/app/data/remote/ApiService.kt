@@ -21,6 +21,7 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Part
 import retrofit2.http.Path
@@ -44,6 +45,18 @@ interface ApiService {
     @POST("memories/")
     suspend fun addMemory(
         @Part("client_id") clientId: RequestBody,
+        @Part("title") title: RequestBody,
+        @Part("quote") quote: RequestBody,
+        @Part("theme") theme: RequestBody,
+        @Part("memory_date") memoryDate: RequestBody?,
+        @Part photo: MultipartBody.Part?,
+    ): Memory
+
+    /** Change a wagon. A null part leaves that field as it was (the photo too). */
+    @Multipart
+    @PATCH("memories/{id}/")
+    suspend fun updateMemory(
+        @Path("id") id: String,
         @Part("title") title: RequestBody,
         @Part("quote") quote: RequestBody,
         @Part("theme") theme: RequestBody,
