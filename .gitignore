@@ -27,3 +27,7 @@ keystore.properties
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Songs for the in-app playlist stay on the laptop, never on GitHub
+android/app/src/main/assets/music/*
+!android/app/src/main/assets/music/LEEME.txt
