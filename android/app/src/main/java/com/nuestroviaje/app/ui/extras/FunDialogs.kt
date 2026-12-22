@@ -18,13 +18,18 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.nuestroviaje.app.Config
 
-/** FR-07: opens the song in the Spotify app, or in the browser if it isn't installed. */
+/** FR-07: opens the song in Brave (no ads) when installed, otherwise wherever Android chooses. */
 fun playOurSong(context: Context) {
-    val intent = Intent(Intent.ACTION_VIEW, Config.SPOTIFY_URL.toUri())
+    val uri = Config.SONG_URL.toUri()
+    val inBrave = Intent(Intent.ACTION_VIEW, uri).setPackage(Config.PREFERRED_BROWSER)
     try {
-        context.startActivity(intent)
+        context.startActivity(inBrave)
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(context, "No encontré Spotify ni un navegador.", Toast.LENGTH_SHORT).show()
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(context, "No encontré un navegador para abrir la canción.", Toast.LENGTH_SHORT).show()
+        }
     }
 }
 
