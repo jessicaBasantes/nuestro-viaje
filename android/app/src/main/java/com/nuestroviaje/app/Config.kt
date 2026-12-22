@@ -40,6 +40,6 @@ object Config {
     )
 
     /** The hidden bunny (tap the little 🐰 at the bottom of the train). */
-    const val BUNNY_NAMES = "tus conejitos"
+    const val BUNNY_NAMES = "Ener y Blanco"
     const val BUNNY_MESSAGE = "Saludos especiales a $BUNNY_NAMES, los pasajeros más esponjosos del tren. 🐰"
 }
