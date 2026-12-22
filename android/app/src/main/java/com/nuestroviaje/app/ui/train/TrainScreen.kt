@@ -57,19 +57,48 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.CoroutineScope
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
+import com.nuestroviaje.app.Config
+import com.nuestroviaje.app.ui.extras.MessageDialog
+import com.nuestroviaje.app.ui.extras.Surprise
+import com.nuestroviaje.app.ui.extras.playOurSong
 
 /** The journey: a horizontal train of wagons that snaps one wagon at a time. */
 @Composable
 fun TrainScreen(
     state: TrainUiState,
+    currentUser: String,
+    scrollToId: String?,
     onRefresh: () -> Unit,
     onLogOut: () -> Unit,
+    onAddMemory: () -> Unit,
+    onDelete: (Memory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val memories = state.memories
     val pagerState = rememberPagerState(pageCount = { memories.size })
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var opened by remember { mutableStateOf<Memory?>(null) }
+    var surprise by remember { mutableStateOf<String?>(null) }
+    var showBunny by remember { mutableStateOf(false) }
+
+    // After adding a wagon, ride straight to it.
+    LaunchedEffect(scrollToId, memories) {
+        val index = memories.indexOfFirst { it.id == scrollToId }
+        if (index >= 0) pagerState.animateScrollToPage(index)
+    }
     val current = memories.getOrNull(pagerState.currentPage)
     val background by animateColorAsState(
         WagonPalettes.forKey(current?.theme ?: "pastel").background,
@@ -94,8 +123,24 @@ fun TrainScreen(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = onRefresh) { Icon(Icons.Filled.Refresh, "Actualizar") }
-            IconButton(onClick = onLogOut) { Icon(Icons.AutoMirrored.Filled.Logout, "Cerrar sesión") }
+            IconButton(onClick = { playOurSong(context) }) { Icon(Icons.Filled.MusicNote, "Nuestra canción") }
+            IconButton(onClick = { surprise = Surprise.next() }) { Icon(Icons.Filled.AutoAwesome, "Sorpresa") }
+            var menuOpen by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, "Más") }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Actualizar") },
+                        leadingIcon = { Icon(Icons.Filled.Refresh, null) },
+                        onClick = { menuOpen = false; onRefresh() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Cerrar sesión") },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, null) },
+                        onClick = { menuOpen = false; onLogOut() },
+                    )
+                }
+            }
         }
 
         if (state.isOffline) {
@@ -107,8 +152,12 @@ fun TrainScreen(
         }
 
         when {
-            state.isLoading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+            state.isLoading -> Box(Modifier.weight(1f).fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.height(16.dp))
+                    Text("Cargando los vagones…", textAlign = TextAlign.Center)
+                }
             }
             memories.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(
@@ -119,9 +168,46 @@ fun TrainScreen(
             }
             else -> TrainTrack(memories, pagerState, scope, onOpen = { opened = it }, modifier = Modifier.weight(1f))
         }
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The hidden bunny: small and faint on purpose.
+            Text(
+                "🐰",
+                fontSize = 18.sp,
+                modifier = Modifier
+                    .alpha(0.35f)
+                    .clip(CircleShape)
+                    .clickable { showBunny = true }
+                    .padding(8.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            ExtendedFloatingActionButton(
+                onClick = onAddMemory,
+                icon = { Icon(Icons.Filled.Add, null) },
+                text = { Text("Añadir vagón") },
+            )
+        }
     }
 
-    opened?.let { WagonDetail(it, onDismiss = { opened = null }) }
+    opened?.let { memory ->
+        WagonDetail(
+            memory,
+            canDelete = memory.createdBy == currentUser,
+            onDelete = { opened = null; onDelete(memory) },
+            onDismiss = { opened = null },
+        )
+    }
+    surprise?.let {
+        MessageDialog(emoji = "✨", title = "¡Sorpresa, ${Config.FRIEND_NAME}!", message = it, onDismiss = { surprise = null })
+    }
+    if (showBunny) {
+        MessageDialog(emoji = "🐰", title = "¡Encontraste al conejito!", message = Config.BUNNY_MESSAGE, onDismiss = { showBunny = false })
+    }
 }
 
 @Composable

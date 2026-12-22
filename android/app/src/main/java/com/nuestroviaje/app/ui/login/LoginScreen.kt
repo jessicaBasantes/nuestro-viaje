@@ -95,6 +95,15 @@ fun LoginScreen(state: LoginUiState, onLogIn: (String, String) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
 
+        if (state.isLoading) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Despertando al tren… la primera vez del día puede tardar un minuto. 🚂",
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
+
         state.error?.let {
             Spacer(Modifier.height(12.dp))
             Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)

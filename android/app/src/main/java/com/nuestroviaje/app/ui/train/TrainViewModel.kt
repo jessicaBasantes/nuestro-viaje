@@ -14,6 +14,8 @@ data class TrainUiState(
     val memories: List<Memory> = emptyList(),
     val isLoading: Boolean = true,
     val isOffline: Boolean = false,
+    val scrollToId: String? = null,
+    val message: String? = null,
 )
 
 class TrainViewModel(private val repository: MemoryRepository) : ViewModel() {
@@ -34,11 +36,31 @@ class TrainViewModel(private val repository: MemoryRepository) : ViewModel() {
             _state.update { it.copy(isLoading = it.memories.isEmpty()) }
             try {
                 val fresh = repository.refresh()
-                _state.value = TrainUiState(memories = fresh, isLoading = false, isOffline = false)
+                _state.update { it.copy(memories = fresh, isLoading = false, isOffline = false) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 _state.update { it.copy(isLoading = false, isOffline = true) }
             }
         }
     }
+
+    /** Called after the Memory Maker saved a wagon: reload and ride to it. */
+    fun onMemoryAdded(memory: Memory) {
+        _state.update { it.copy(scrollToId = memory.id) }
+        refresh()
+    }
+
+    fun delete(memory: Memory) {
+        viewModelScope.launch {
+            try {
+                repository.deleteMemory(memory.id)
+                _state.update { it.copy(memories = repository.cached(), message = null) }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                _state.update { it.copy(message = "No se pudo quitar el vagón. Revisa la conexión.") }
+            }
+        }
+    }
+
+    fun messageShown() = _state.update { it.copy(message = null) }
 }

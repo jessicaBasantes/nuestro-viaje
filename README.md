@@ -60,9 +60,22 @@ Open `android/` in Android Studio and run it on an emulator. Debug builds talk t
 
 The app keeps the last wagons it downloaded in a local file and caches photos, so the train still rides without internet. Expired logins renew themselves with the refresh token.
 
+## Deploy the API (free, on Render)
+
+1. In Atlas **Network Access**, allow `0.0.0.0/0` (Render's IP changes).
+2. On [Render](https://render.com): **New > Blueprint**, pick this repo. `render.yaml` sets everything up; paste your Atlas connection string when it asks for `MONGODB_URI`.
+3. Create the logins from the service's **Shell**, or locally with the same `MONGODB_URI`: `python manage.py add_traveler <name>`.
+4. Put the URL in `android/local.properties`: `api.releaseUrl=https://<your-service>.onrender.com/api/`, then build a signed release APK.
+
+The free plan sleeps after 15 idle minutes, so the first request of the day takes about a minute. The app waits for it.
+
+## Make it yours
+
+Personal touches (Spotify link, surprise messages, the bunny message) live in `android/app/src/main/java/com/nuestroviaje/app/Config.kt`.
+
 ## Roadmap
 
 - [x] **1. Foundations:** Django API on MongoDB, login, photo compression, Android skeleton with the snapping train
 - [x] **2. The train:** login screen, intro train animation, live wagons from the API, detail view, offline cache
-- [ ] **3. Memory Maker and fun:** add-memory form, *Play Our Song* (Spotify), Surprise button, 🐰 easter egg, train sounds
+- [x] **3. Memory Maker and fun:** add-memory form (photo, quote, date, theme), *Play Our Song* (Spotify), ✨ Surprise button, hidden 🐰 easter egg
 - [ ] **4. Ship it:** host the API, signed APK, GitHub release

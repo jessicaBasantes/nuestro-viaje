@@ -1,9 +1,20 @@
+import java.util.Properties
+
 // AGP 9 compiles Kotlin by itself, so there is no separate kotlin-android plugin.
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
+
+// Optional overrides in android/local.properties (not committed):
+//   api.debugUrl=http://192.168.1.50:8000/api/   (your laptop's IP, to test on a real phone)
+//   api.releaseUrl=https://your-backend.onrender.com/api/
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+val debugApiUrl = localProps.getProperty("api.debugUrl", "http://10.0.2.2:8000/api/")
+val releaseApiUrl = localProps.getProperty("api.releaseUrl", "https://CHANGE-ME.example.com/api/")
 
 android {
     namespace = "com.nuestroviaje.app"
@@ -22,7 +33,7 @@ android {
         versionName = "0.1.0"
 
         // The emulator reaches the laptop's Django server at 10.0.2.2.
-        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8000/api/\"")
+        buildConfigField("String", "API_BASE_URL", "\"$debugApiUrl\"")
     }
 
     buildTypes {
@@ -30,8 +41,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Set to the hosted backend in step 4.
-            buildConfigField("String", "API_BASE_URL", "\"https://CHANGE-ME.example.com/api/\"")
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiUrl\"")
         }
     }
 

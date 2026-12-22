@@ -4,8 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.nuestroviaje.app.ui.add.AddMemoryScreen
+import com.nuestroviaje.app.ui.add.AddMemoryViewModel
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,7 +66,43 @@ private fun App(container: AppContainer) {
                 TrainViewModel(container.memoryRepository)
             }
             val train by trainViewModel.state.collectAsStateWithLifecycle()
-            TrainScreen(train, onRefresh = trainViewModel::refresh, onLogOut = appViewModel::logOut)
+            var adding by rememberSaveable { mutableStateOf(false) }
+            var formNumber by rememberSaveable { mutableIntStateOf(0) }
+            val context = LocalContext.current
+
+            LaunchedEffect(train.message) {
+                train.message?.let {
+                    Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                    trainViewModel.messageShown()
+                }
+            }
+
+            TrainScreen(
+                state = train,
+                currentUser = user,
+                scrollToId = train.scrollToId,
+                onRefresh = trainViewModel::refresh,
+                onLogOut = appViewModel::logOut,
+                onAddMemory = { formNumber++; adding = true },
+                onDelete = trainViewModel::delete,
+            )
+
+            if (adding) {
+                // A fresh form (and a fresh retry-safe id) every time it opens.
+                val addViewModel: AddMemoryViewModel = viewModel(key = "add-$user-$formNumber") {
+                    AddMemoryViewModel(container.memoryRepository, context.contentResolver)
+                }
+                val form by addViewModel.state.collectAsStateWithLifecycle()
+                AddMemoryScreen(
+                    state = form,
+                    viewModel = addViewModel,
+                    onDismiss = { adding = false },
+                    onSaved = { memory ->
+                        adding = false
+                        trainViewModel.onMemoryAdded(memory)
+                    },
+                )
+            }
         }
     }
 }

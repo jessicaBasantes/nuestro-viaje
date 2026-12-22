@@ -15,6 +15,7 @@ import okhttp3.OkHttpClient
 import okhttp3.RequestBody
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
+import java.util.concurrent.TimeUnit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -59,6 +60,10 @@ interface ApiService {
         /** One HTTP client for the API and for loading photos (both need the login token). */
         fun httpClient(sessionStore: SessionStore): OkHttpClient =
             OkHttpClient.Builder()
+                // The free server sleeps when idle and takes about a minute to wake up.
+                .connectTimeout(90, TimeUnit.SECONDS)
+                .readTimeout(90, TimeUnit.SECONDS)
+                .writeTimeout(90, TimeUnit.SECONDS)
                 .addInterceptor { chain ->
                     val token = sessionStore.accessToken
                     val request = if (token != null && chain.request().header("Authorization") == null) {

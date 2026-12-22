@@ -6,6 +6,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 
 /**
@@ -29,6 +32,39 @@ class MemoryRepository(
         val memories = api.memories()
         cacheFile.writeText(json.encodeToString(serializer, memories))
         memories
+    }
+
+    /**
+     * Uploads a new wagon. Pass the same [clientId] when retrying a failed
+     * save: the server returns the wagon it already has instead of a copy.
+     */
+    suspend fun addMemory(
+        clientId: String,
+        title: String,
+        quote: String,
+        theme: String,
+        memoryDate: String?,
+        photoJpeg: ByteArray?,
+    ): Memory = withContext(Dispatchers.IO) {
+        val text = "text/plain".toMediaType()
+        val photo = photoJpeg?.let {
+            MultipartBody.Part.createFormData("photo", "photo.jpg", it.toRequestBody("image/jpeg".toMediaType()))
+        }
+        val memory = api.addMemory(
+            clientId = clientId.toRequestBody(text),
+            title = title.toRequestBody(text),
+            quote = quote.toRequestBody(text),
+            theme = theme.toRequestBody(text),
+            memoryDate = memoryDate?.toRequestBody(text),
+            photo = photo,
+        )
+        runCatching { refresh() }
+        memory
+    }
+
+    suspend fun deleteMemory(id: String) = withContext(Dispatchers.IO) {
+        api.deleteMemory(id)
+        runCatching { refresh() }
     }
 
     suspend fun clearCache() = withContext(Dispatchers.IO) { cacheFile.delete() }

@@ -18,6 +18,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Train
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,8 +44,9 @@ import com.nuestroviaje.app.ui.theme.WagonPalettes
 
 /** FR-05: one wagon, full screen, with the whole photo and quote. */
 @Composable
-fun WagonDetail(memory: Memory, onDismiss: () -> Unit) {
+fun WagonDetail(memory: Memory, canDelete: Boolean, onDelete: () -> Unit, onDismiss: () -> Unit) {
     val palette = WagonPalettes.forKey(memory.theme)
+    var confirmDelete by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             Modifier
@@ -90,10 +98,28 @@ fun WagonDetail(memory: Memory, onDismiss: () -> Unit) {
                     Spacer(Modifier.height(24.dp))
                     Text("Vagón añadido por ${memory.createdBy}", style = MaterialTheme.typography.labelLarge, color = palette.text)
                 }
+                if (canDelete) {
+                    Spacer(Modifier.height(24.dp))
+                    TextButton(onClick = { confirmDelete = true }) {
+                        Icon(Icons.Filled.Delete, null, tint = palette.accent)
+                        Spacer(Modifier.size(8.dp))
+                        Text("Quitar este vagón", color = palette.accent)
+                    }
+                }
             }
             IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
                 Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = palette.text)
             }
         }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("¿Quitar este vagón?") },
+            text = { Text("“${memory.title}” se quitará del tren. No se puede deshacer.") },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Quitar") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } },
+        )
     }
 }
