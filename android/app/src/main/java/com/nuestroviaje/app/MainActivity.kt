@@ -30,6 +30,11 @@ import com.nuestroviaje.app.ui.train.TrainScreen
 import com.nuestroviaje.app.ui.train.TrainViewModel
 
 class MainActivity : ComponentActivity() {
+    override fun onStop() {
+        super.onStop()
+        com.nuestroviaje.app.ui.extras.OurSong.pause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)

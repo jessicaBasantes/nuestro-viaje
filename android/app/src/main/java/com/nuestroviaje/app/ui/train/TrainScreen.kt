@@ -62,6 +62,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -72,7 +73,7 @@ import androidx.compose.ui.unit.sp
 import com.nuestroviaje.app.Config
 import com.nuestroviaje.app.ui.extras.MessageDialog
 import com.nuestroviaje.app.ui.extras.Surprise
-import com.nuestroviaje.app.ui.extras.playOurSong
+import com.nuestroviaje.app.ui.extras.OurSong
 
 /** The journey: a horizontal train of wagons that snaps one wagon at a time. */
 @Composable
@@ -91,7 +92,7 @@ fun TrainScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var opened by remember { mutableStateOf<Memory?>(null) }
-    var surprise by remember { mutableStateOf<String?>(null) }
+    var surprise by remember { mutableStateOf<Surprise.Pick?>(null) }
     var showBunny by remember { mutableStateOf(false) }
 
     // After adding a wagon, ride straight to it.
@@ -123,7 +124,9 @@ fun TrainScreen(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { playOurSong(context) }) { Icon(Icons.Filled.MusicNote, "Nuestra canción") }
+            IconButton(onClick = { OurSong.toggle(context) }) {
+                Icon(if (OurSong.isPlaying) Icons.Filled.Pause else Icons.Filled.MusicNote, "Nuestra canción")
+            }
             IconButton(onClick = { surprise = Surprise.next() }) { Icon(Icons.Filled.AutoAwesome, "Sorpresa") }
             var menuOpen by remember { mutableStateOf(false) }
             Box {
@@ -203,10 +206,22 @@ fun TrainScreen(
         )
     }
     surprise?.let {
-        MessageDialog(emoji = "✨", title = "¡Sorpresa, ${Config.FRIEND_NAME}!", message = it, onDismiss = { surprise = null })
+        MessageDialog(
+            emoji = "✨",
+            title = "¡Sorpresa, ${Config.FRIEND_NAME}!",
+            message = it.message,
+            palette = it.palette,
+            onDismiss = { surprise = null },
+        )
     }
     if (showBunny) {
-        MessageDialog(emoji = "🐰", title = "¡Encontraste al conejito!", message = Config.BUNNY_MESSAGE, onDismiss = { showBunny = false })
+        MessageDialog(
+            emoji = "🐰",
+            title = "¡Encontraste al conejito!",
+            message = Config.BUNNY_MESSAGE,
+            palette = WagonPalettes.forKey("bunny"),
+            onDismiss = { showBunny = false },
+        )
     }
 }
 
